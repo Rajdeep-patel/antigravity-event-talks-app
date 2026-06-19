@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse</title>
+    <!-- Modern Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery <span>Release Pulse</span></h1>
+                    <p class="subtitle">Real-time update stream & social composer</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <span id="last-updated" class="last-updated">Updating...</span>
+                <button id="refresh-btn" class="btn btn-primary btn-refresh" aria-label="Refresh release notes">
+                    <svg class="icon-spin" id="refresh-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l.57-.57" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Filters & Search Toolbar -->
+        <section class="toolbar-section">
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="m21 21-4.3-4.3"/>
+                </svg>
+                <input type="text" id="search-input" placeholder="Search updates (e.g. storage, json, external)..." autocomplete="off">
+            </div>
+            
+            <div class="category-filters-container">
+                <span class="filter-label">Filter:</span>
+                <div id="category-filters" class="category-filters">
+                    <button class="filter-chip active" data-category="all">All</button>
+                    <!-- Categories will be generated dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Workspace Grid -->
+        <main class="main-content">
+            <!-- Timeline Stream -->
+            <section class="stream-section">
+                <div class="stream-header">
+                    <h2>Release Timeline</h2>
+                    <span id="results-count" class="badge">0 updates found</span>
+                </div>
+                
+                <!-- Loading State -->
+                <div id="loading-state" class="state-container">
+                    <div class="spinner-container">
+                        <div class="double-spinner"></div>
+                    </div>
+                    <p>Fetching the latest BigQuery release notes...</p>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="state-container hidden">
+                    <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="m15 9-6 6M9 9l6 6" stroke-linecap="round"/>
+                    </svg>
+                    <h3>No updates match your criteria</h3>
+                    <p>Try adjusting your search terms or filters.</p>
+                </div>
+
+                <!-- Error State -->
+                <div id="error-state" class="state-container hidden">
+                    <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="m10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <h3>Could not load updates</h3>
+                    <p id="error-message">An unexpected error occurred while fetching release notes.</p>
+                    <button id="retry-btn" class="btn btn-secondary">Retry Fetch</button>
+                </div>
+
+                <!-- Release Notes Container -->
+                <div id="release-notes-container" class="timeline-container">
+                    <!-- Dynamic updates inserted here -->
+                </div>
+            </section>
+
+            <!-- Social Panel (Tweet Composer) -->
+            <aside class="social-aside">
+                <div class="social-panel-sticky">
+                    <div class="panel-header">
+                        <div class="panel-title-area">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                            </svg>
+                            <h3>Social Composer</h3>
+                        </div>
+                        <button id="clear-composer" class="btn-clear" title="Clear draft">Clear</button>
+                    </div>
+
+                    <div class="composer-body">
+                        <div class="source-info" id="composer-source-info">
+                            <span class="source-label">No update selected</span>
+                            <span class="source-date">Select an update from the feed to compose a tweet.</span>
+                        </div>
+
+                        <div class="textarea-wrapper">
+                            <textarea id="tweet-textarea" placeholder="Select an update, highlight text, or write your own tweet here..." maxlength="280"></textarea>
+                            <div class="character-progress">
+                                <div class="progress-ring-container">
+                                    <svg class="progress-ring" width="36" height="36">
+                                        <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.06)" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                                        <circle class="progress-ring__circle" id="char-progress" stroke="#4285f4" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                                    </svg>
+                                    <span id="char-counter" class="char-counter">280</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hashtag Helpers -->
+                        <div class="hashtag-helpers">
+                            <span class="helper-label">Add Tags:</span>
+                            <div class="tags-list">
+                                <button class="tag-helper-btn" data-tag="#BigQuery">#BigQuery</button>
+                                <button class="tag-helper-btn" data-tag="#GoogleCloud">#GoogleCloud</button>
+                                <button class="tag-helper-btn" data-tag="#GCP">#GCP</button>
+                                <button class="tag-helper-btn" data-tag="#DataEngineering">#DataEngineering</button>
+                            </div>
+                        </div>
+
+                        <div class="composer-actions">
+                            <button id="tweet-btn" class="btn btn-tweet" disabled>
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                                </svg>
+                                <span>Tweet Draft</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Composer Instructions / Quick Tip -->
+                    <div class="composer-tip">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/>
+                        </svg>
+                        <span><strong>Protip:</strong> Highlight any text within the release notes to instantly draft a tweet from your selection!</span>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Floating Highlight Action Button (Popover) -->
+    <div id="selection-popover" class="selection-popover hidden" role="tooltip">
+        <button id="popover-tweet-btn" class="btn btn-popover">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+            </svg>
+            <span>Draft Selection</span>
+        </button>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
